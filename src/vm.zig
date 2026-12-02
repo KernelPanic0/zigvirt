@@ -1,7 +1,26 @@
 const std = @import("std");
 const Instructions = @import("Operations.zig").Instructions;
 
-pub const OpCode = enum { HALT, LOAD, ADD, SUB, MUL, DIV, CMP, JMP, JEQ, JNE, JGT, JLT, JGE, DBG };
+pub const OpCode = enum { 
+    HALT,
+    LOAD,
+    ADD,
+    SUB,
+    MUL,
+    DIV,
+    CMP,
+    JMP,
+    JEQ,
+    JNE,
+    JGT,
+    JLT,
+    JGE,
+    STOREMEM,
+    LOADMEM,
+    REGDBG,
+    MEMDBG,
+};
+
 pub const Instruction = struct {
     opcode: OpCode,
     result_reg: u8,
@@ -16,27 +35,43 @@ fn decode(instruction: Instruction, vm: *VM) void {
         },
 
         .LOAD => {
-            Instructions.load(vm.registers[0..], instruction.result_reg, instruction.operand1);
+            Instructions.load(vm.registers[0..],
+            instruction.result_reg,
+            instruction.operand1);
         },
 
         .ADD => {
-            Instructions.add(vm.registers[0..], instruction.result_reg, @intCast(instruction.operand1), @intCast(instruction.operand2));
+            Instructions.add(vm.registers[0..],
+            instruction.result_reg, @intCast(instruction.operand1),
+            @intCast(instruction.operand2));
         },
 
         .SUB => {
-            Instructions.sub(vm.registers[0..], instruction.result_reg, @intCast(instruction.operand1), @intCast(instruction.operand2));
+            Instructions.sub(vm.registers[0..],
+            instruction.result_reg,
+            @intCast(instruction.operand1),
+            @intCast(instruction.operand2));
         },
 
         .MUL => {
-            Instructions.mul(vm.registers[0..], instruction.result_reg, @intCast(instruction.operand1), @intCast(instruction.operand2));
+            Instructions.mul(vm.registers[0..],
+            instruction.result_reg,
+            @intCast(instruction.operand1),
+            @intCast(instruction.operand2));
         },
 
         .DIV => {
-            Instructions.div(vm.registers[0..], instruction.result_reg, @intCast(instruction.operand1), @intCast(instruction.operand2));
+            Instructions.div(vm.registers[0..],
+            instruction.result_reg,
+            @intCast(instruction.operand1),
+            @intCast(instruction.operand2));
         },
 
         .CMP => {
-            Instructions.cmp(vm.registers[0..], vm, @intCast(instruction.operand1), @intCast(instruction.operand2));
+            Instructions.cmp(vm.registers[0..],
+            vm,
+            @intCast(instruction.operand1),
+            @intCast(instruction.operand2));
         },
 
         .JMP => {
@@ -63,8 +98,20 @@ fn decode(instruction: Instruction, vm: *VM) void {
             Instructions.jge(vm, @intCast(instruction.operand1));
         },
 
-        .DBG => {
+        .STOREMEM => {
+            try Instructions.storemem(vm, @intCast(instruction.operand1), instruction.operand2);
+        },
+
+        .LOADMEM => {
+            try Instructions.loadmem(vm, instruction.result_reg, instruction.operand1); // perhaps this is a bad convention..?
+        },
+
+        .REGDBG => {
             dumpRegisters(vm);
+        },
+
+        .MEMDBG => {
+            dumpMemory(vm, @intCast(instruction.operand1), @intCast(instruction.operand2));
         },
     }
 }
@@ -75,18 +122,24 @@ pub const VM = struct {
     program: []Instruction,
     running: bool,
     cmp_flag: i8,
+    memory: []u8,
+    memory_size: usize,
 
     pub fn init(allocator: std.mem.Allocator) !*VM {
         const vm = try allocator.create(VM);
+
+        const memory_size = 1024 * 64;
         vm.* = VM{
             .registers = @splat(0),
             .pc = 0,
             .program = &[_]Instruction{},
             .running = false,
             .cmp_flag = 0,
+            .memory_size = memory_size,
+            .memory = try allocator.alloc(u8, memory_size),
         };
 
-        std.log.info("VM initialised", .{});
+        std.log.info("VM initialised with {d}KB of memory", .{vm.memory_size / 1024});
         return vm;
     }
 
@@ -131,4 +184,51 @@ fn dumpRegisters(vm: *const VM) void {
     log("=============", .{});
     log("PC:\t{d}\tRUNNING:\t{}", .{ vm.pc, vm.running });
     log("CMP:\t{d}", .{vm.cmp_flag});
+}
+
+fn dumpMemory(vm: *const VM, start: usize, len: usize) void {
+    const log = std.log.debug;
+    const row_size = 16;
+    const end = @min(start + len, vm.memory.len);
+
+    log("=============", .{});
+    log("   MEMORY", .{});
+    log("=============", .{});
+    log("SIZE:\t{d} bytes", .{vm.memory.len});
+    log("RANGE:\t0x{X:0>8} - 0x{X:0>8}", .{ start, end });
+    log("=============", .{});
+    log("Address   00 01 02 03 04 05 06 07  08 09 0A 0B 0C 0D 0E 0F  ASCII", .{});
+
+    var addr = start & ~@as(usize, row_size - 1); // align down to a row boundary
+    var prev_zero = false;
+    var star_printed = false;
+
+    while (addr < end) : (addr += row_size) {
+        const row = vm.memory[addr..@min(addr + row_size, vm.memory.len)];
+
+        // Collapse consecutive all-zero rows into a single "*"
+        const all_zero = std.mem.allEqual(u8, row, 0);
+        if (all_zero and prev_zero) {
+            if (!star_printed) {
+                log("*", .{});
+                star_printed = true;
+            }
+            continue;
+        }
+        prev_zero = all_zero;
+        star_printed = false;
+
+        var hex: [row_size * 3 + 1]u8 = undefined;
+        @memset(&hex, ' ');
+        var ascii: [row_size]u8 = undefined;
+        @memset(&ascii, ' ');
+
+        for (row, 0..) |b, j| {
+            const col = j * 3 + @as(usize, if (j >= 8) 1 else 0); // extra gap after 8 bytes
+            _ = std.fmt.bufPrint(hex[col..], "{X:0>2}", .{b}) catch unreachable;
+            ascii[j] = if (std.ascii.isPrint(b)) b else '.';
+        }
+
+        log("{X:0>8}  {s} |{s}|", .{ addr, hex[0..], ascii[0..row.len] });
+    }
 }

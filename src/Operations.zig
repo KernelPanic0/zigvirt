@@ -79,4 +79,12 @@ pub const Instructions = struct {
             vm.pc = if (target == 0) std.math.maxInt(usize) else target - 1;
         }
     }
+
+    pub fn storemem(vm: *VM, register: u8, address: u32) !void {
+        @memcpy(vm.memory[address..][0..4], std.mem.asBytes(&vm.registers[register]));
+    }
+
+    pub fn loadmem(vm: *VM, register: u8, address: u32) !void {
+        @memcpy(std.mem.asBytes(&vm.registers[register]), vm.memory[address..][0..4]);
+    }
 };
