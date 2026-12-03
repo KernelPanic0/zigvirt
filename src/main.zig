@@ -1,6 +1,5 @@
 const std = @import("std");
 const Io = std.Io;
-const zigvirt = @import("zigvirt");
 const Instruction = @import("vm.zig").Instruction;
 const VM = @import("vm.zig").VM;
 const OpCode = @import("vm.zig").OpCode;
@@ -84,7 +83,7 @@ pub fn main() !void {
         Instruction{ .opcode = .LOAD, .operand1 = 672, .operand2 = 0, .result_reg = 1 }, // number 2
         Instruction{ .opcode = .LOAD, .operand1 = 1337, .operand2 = 0, .result_reg = 2 }, // expected result
 
-        Instruction{ .opcode = .CALL, .operand1 = 5, .operand2 = 0, .result_reg = 0 }, // call function that adds 2 numbers together
+        Instruction{ .opcode = .CALL, .operand1 = 6, .operand2 = 0, .result_reg = 0 }, // call function that adds 2 numbers together
         Instruction{ .opcode = .CMP, .operand1 = 3, .operand2 = 2, .result_reg = 0 },
         Instruction{ .opcode = .JEQ, .operand1 = 8, .operand2 = 0, .result_reg = 0 },
 

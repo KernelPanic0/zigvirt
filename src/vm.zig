@@ -181,7 +181,7 @@ pub const VM = struct {
             const current_inst = self.program[self.pc];
             executeInstruction(self, current_inst);
 
-            self.pc += 1;
+            self.pc +%= 1;
         }
     }
 
