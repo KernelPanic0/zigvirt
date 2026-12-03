@@ -105,4 +105,14 @@ pub const Instructions = struct {
             }
         }
     }
+
+    pub fn call(vm: *VM, address: u32) !void {
+        try vm.stack.append(vm.allocator, @intCast(vm.pc + 1));
+        vm.pc = if (address == 0) std.math.maxInt(usize) else address - 1;
+    }
+
+    pub fn ret(vm: *VM) !void {
+        const address = vm.stack.pop() orelse unreachable;
+        vm.pc = address - 1;
+    }
 };

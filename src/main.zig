@@ -69,20 +69,37 @@ pub fn main() !void {
     //     Instruction{ .opcode = .HALT, .operand1 = 0, .operand2 = 0, .result_reg = 0 }, // stop program
     // };
 
-    var stackTestProgram: [6]Instruction = .{
-        Instruction{ .opcode = .LOAD, .operand1 = 72, .operand2 = 0, .result_reg = 0 },
-        Instruction{ .opcode = .PUSH, .operand1 = 0, .operand2 = 0, .result_reg = 0 },
-        Instruction{ .opcode = .LOAD, .operand1 = 0, .operand2 = 0, .result_reg = 0 },
-        Instruction{ .opcode = .POP, .operand1 = 0, .operand2 = 0, .result_reg = 0 },
-        Instruction{ .opcode = .REGDBG, .operand1 = 0, .operand2 = 0, .result_reg = 0 },
+    // var stackTestProgram: [6]Instruction = .{
+    //     Instruction{ .opcode = .LOAD, .operand1 = 72, .operand2 = 0, .result_reg = 0 },
+    //     Instruction{ .opcode = .PUSH, .operand1 = 0, .operand2 = 0, .result_reg = 0 },
+    //     Instruction{ .opcode = .LOAD, .operand1 = 0, .operand2 = 0, .result_reg = 0 },
+    //     Instruction{ .opcode = .POP, .operand1 = 0, .operand2 = 0, .result_reg = 0 },
+    //     Instruction{ .opcode = .REGDBG, .operand1 = 0, .operand2 = 0, .result_reg = 0 },
 
+    //     Instruction{ .opcode = .HALT, .operand1 = 0, .operand2 = 0, .result_reg = 0 }, // stop program
+    // };
+
+    var callRetTest: [10]Instruction = .{
+        Instruction{ .opcode = .LOAD, .operand1 = 665, .operand2 = 0, .result_reg = 0 }, // number 1
+        Instruction{ .opcode = .LOAD, .operand1 = 672, .operand2 = 0, .result_reg = 1 }, // number 2
+        Instruction{ .opcode = .LOAD, .operand1 = 1337, .operand2 = 0, .result_reg = 2 }, // expected result
+
+        Instruction{ .opcode = .CALL, .operand1 = 5, .operand2 = 0, .result_reg = 0 }, // call function that adds 2 numbers together
+        Instruction{ .opcode = .CMP, .operand1 = 3, .operand2 = 2, .result_reg = 0 },
+        Instruction{ .opcode = .JEQ, .operand1 = 8, .operand2 = 0, .result_reg = 0 },
+
+
+        Instruction{ .opcode = .ADD, .operand1 = 0, .operand2 = 1, .result_reg = 3 },
+        Instruction{ .opcode = .RET, .operand1 = 0, .operand2 = 0, .result_reg = 0 },
+
+        Instruction{ .opcode = .REGDBG, .operand1 = 0, .operand2 = 0, .result_reg = 0 },
         Instruction{ .opcode = .HALT, .operand1 = 0, .operand2 = 0, .result_reg = 0 }, // stop program
     };
     var arena_alloc = std.heap.ArenaAllocator.init(std.heap.page_allocator);
     defer arena_alloc.deinit();
 
     const vm = try VM.init(arena_alloc.allocator());
-    vm.loadProgram(&stackTestProgram);
+    vm.loadProgram(&callRetTest);
     vm.execute();
 
     std.debug.print("The result is {d}.\n", .{vm.registers[1]});

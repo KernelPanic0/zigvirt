@@ -19,6 +19,8 @@ pub const OpCode = enum {
     LOADMEM,
     PUSH,
     POP,
+    CALL,
+    RET,
     REGDBG,
     MEMDBG,
 };
@@ -116,6 +118,14 @@ fn decode(instruction: Instruction, vm: *VM) !void {
             try Instructions.pop(vm, instruction.result_reg);
         },
 
+        .CALL => {
+            try Instructions.call(vm, instruction.operand1);
+        },
+
+        .RET => {
+            try Instructions.ret(vm);
+        },
+
         .REGDBG => {
             dumpRegisters(vm);
         },
@@ -202,6 +212,34 @@ fn dumpRegisters(vm: *const VM) void {
     log("=============", .{});
     log("PC:\t{d}\tHALT:\t{}", .{ vm.pc, !vm.running });
     log("CMP:\t{d}\tSP:\t{}", .{ vm.cmp_flag, vm.sp });
+
+    dumpStack(vm);
+}
+
+fn dumpStack(vm: *const VM) void {
+    const log = std.log.debug;
+    const items = vm.stack.items;
+
+    log("=============", .{});
+    log("    STACK", .{});
+    log("=============", .{});
+    log("DEPTH:\t{d}\tSP:\t{d}", .{ items.len, vm.sp });
+    log("=============", .{});
+
+    if (items.len == 0) {
+        log("(empty)", .{});
+        return;
+    }
+
+    log("Index  Hex         Dec", .{});
+
+    // Print top of stack first
+    var i: usize = items.len;
+    while (i > 0) {
+        i -= 1;
+        const marker = if (i == items.len - 1) "<- TOP" else "";
+        log("{d:>5}  0x{X:0>8}  {d:>10}  {s}", .{ i, items[i], items[i], marker });
+    }
 }
 
 fn dumpMemory(vm: *const VM, start: usize, len: usize) void {
