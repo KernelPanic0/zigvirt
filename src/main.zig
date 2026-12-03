@@ -101,6 +101,4 @@ pub fn main() !void {
     const vm = try VM.init(arena_alloc.allocator());
     vm.loadProgram(&callRetTest);
     vm.execute();
-
-    std.debug.print("The result is {d}.\n", .{vm.registers[1]});
 }
