@@ -17,6 +17,8 @@ pub const OpCode = enum {
     JGE,
     STOREMEM,
     LOADMEM,
+    PUSH,
+    POP,
     REGDBG,
     MEMDBG,
 };
@@ -28,7 +30,7 @@ pub const Instruction = struct {
     operand2: u32,
 };
 
-fn decode(instruction: Instruction, vm: *VM) void {
+fn decode(instruction: Instruction, vm: *VM) !void {
     switch (instruction.opcode) {
         .HALT => {
             vm.running = false;
@@ -106,6 +108,14 @@ fn decode(instruction: Instruction, vm: *VM) void {
             try Instructions.loadmem(vm, instruction.result_reg, instruction.operand1); // perhaps this is a bad convention..?
         },
 
+        .PUSH => {
+            try Instructions.push(vm, instruction.operand1);
+        },
+
+        .POP => {
+            try Instructions.pop(vm, instruction.result_reg);
+        },
+
         .REGDBG => {
             dumpRegisters(vm);
         },
@@ -122,8 +132,11 @@ pub const VM = struct {
     program: []Instruction,
     running: bool,
     cmp_flag: i8,
+    stack: std.ArrayList(u32),
+    sp: usize,
     memory: []u8,
     memory_size: usize,
+    allocator: std.mem.Allocator,
 
     pub fn init(allocator: std.mem.Allocator) !*VM {
         const vm = try allocator.create(VM);
@@ -135,8 +148,11 @@ pub const VM = struct {
             .program = &[_]Instruction{},
             .running = false,
             .cmp_flag = 0,
+            .stack = std.ArrayList(u32).empty,
+            .sp = 0,
             .memory_size = memory_size,
             .memory = try allocator.alloc(u8, memory_size),
+            .allocator = allocator,
         };
 
         std.log.info("VM initialised with {d}KB of memory", .{vm.memory_size / 1024});
@@ -160,7 +176,9 @@ pub const VM = struct {
     }
 
     fn executeInstruction(self: *VM, instruction: Instruction) void {
-        decode(instruction, self);
+        decode(instruction, self) catch |e| {
+            std.log.err("Failed to decode instruction: {}", .{e});
+        };
     }
 };
 
@@ -182,8 +200,8 @@ fn dumpRegisters(vm: *const VM) void {
     log("=============", .{});
     log("    OTHER", .{});
     log("=============", .{});
-    log("PC:\t{d}\tRUNNING:\t{}", .{ vm.pc, vm.running });
-    log("CMP:\t{d}", .{vm.cmp_flag});
+    log("PC:\t{d}\tHALT:\t{}", .{ vm.pc, !vm.running });
+    log("CMP:\t{d}\tSP:\t{}", .{ vm.cmp_flag, vm.sp });
 }
 
 fn dumpMemory(vm: *const VM, start: usize, len: usize) void {
@@ -206,7 +224,7 @@ fn dumpMemory(vm: *const VM, start: usize, len: usize) void {
     while (addr < end) : (addr += row_size) {
         const row = vm.memory[addr..@min(addr + row_size, vm.memory.len)];
 
-        // Collapse consecutive all-zero rows into a single "*"
+        // collapse consecutive all-zero rows into a single "*"
         const all_zero = std.mem.allEqual(u8, row, 0);
         if (all_zero and prev_zero) {
             if (!star_printed) {

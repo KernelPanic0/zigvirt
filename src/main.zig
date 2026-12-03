@@ -50,29 +50,39 @@ pub fn main() !void {
     //     Instruction{ .opcode = .HALT, .operand1 = 0, .operand2 = 0, .result_reg = 0 }, // stop program
     // };
 
-    var printAsciiString: [14]Instruction = .{
-        Instruction{ .opcode = .LOAD, .operand1 = 72, .operand2 = 0, .result_reg = 0 }, // H
-        Instruction{ .opcode = .LOAD, .operand1 = 101, .operand2 = 0, .result_reg = 1 }, // e
-        Instruction{ .opcode = .LOAD, .operand1 = 108, .operand2 = 0, .result_reg = 2 }, // l
-        Instruction{ .opcode = .LOAD, .operand1 = 108, .operand2 = 0, .result_reg = 3 }, // l
-        Instruction{ .opcode = .LOAD, .operand1 = 111, .operand2 = 0, .result_reg = 4 }, // o
-        Instruction{ .opcode = .LOAD, .operand1 = 33, .operand2 = 0, .result_reg = 5 }, // !
+    // var printAsciiString: [14]Instruction = .{
+    //     Instruction{ .opcode = .LOAD, .operand1 = 72, .operand2 = 0, .result_reg = 0 }, // H
+    //     Instruction{ .opcode = .LOAD, .operand1 = 101, .operand2 = 0, .result_reg = 1 }, // e
+    //     Instruction{ .opcode = .LOAD, .operand1 = 108, .operand2 = 0, .result_reg = 2 }, // l
+    //     Instruction{ .opcode = .LOAD, .operand1 = 108, .operand2 = 0, .result_reg = 3 }, // l
+    //     Instruction{ .opcode = .LOAD, .operand1 = 111, .operand2 = 0, .result_reg = 4 }, // o
+    //     Instruction{ .opcode = .LOAD, .operand1 = 33, .operand2 = 0, .result_reg = 5 }, // !
 
-        Instruction{ .opcode = .STOREMEM, .operand1 = 0, .operand2 = 0, .result_reg = 0 }, // H
-        Instruction{ .opcode = .STOREMEM, .operand1 = 1, .operand2 = 1, .result_reg = 1 }, // e
-        Instruction{ .opcode = .STOREMEM, .operand1 = 2, .operand2 = 2, .result_reg = 2 }, // l
-        Instruction{ .opcode = .STOREMEM, .operand1 = 3, .operand2 = 3, .result_reg = 3 }, // l
-        Instruction{ .opcode = .STOREMEM, .operand1 = 4, .operand2 = 4, .result_reg = 4 }, // o
-        Instruction{ .opcode = .STOREMEM, .operand1 = 5, .operand2 = 5, .result_reg = 5 }, // !
+    //     Instruction{ .opcode = .STOREMEM, .operand1 = 0, .operand2 = 0, .result_reg = 0 }, // H
+    //     Instruction{ .opcode = .STOREMEM, .operand1 = 1, .operand2 = 1, .result_reg = 1 }, // e
+    //     Instruction{ .opcode = .STOREMEM, .operand1 = 2, .operand2 = 2, .result_reg = 2 }, // l
+    //     Instruction{ .opcode = .STOREMEM, .operand1 = 3, .operand2 = 3, .result_reg = 3 }, // l
+    //     Instruction{ .opcode = .STOREMEM, .operand1 = 4, .operand2 = 4, .result_reg = 4 }, // o
+    //     Instruction{ .opcode = .STOREMEM, .operand1 = 5, .operand2 = 5, .result_reg = 5 }, // !
 
-        Instruction{ .opcode = .MEMDBG, .operand1 = 0, .operand2 = 200, .result_reg = 0 }, // stop program
+    //     Instruction{ .opcode = .MEMDBG, .operand1 = 0, .operand2 = 200, .result_reg = 0 }, // stop program
+    //     Instruction{ .opcode = .HALT, .operand1 = 0, .operand2 = 0, .result_reg = 0 }, // stop program
+    // };
+
+    var stackTestProgram: [6]Instruction = .{
+        Instruction{ .opcode = .LOAD, .operand1 = 72, .operand2 = 0, .result_reg = 0 },
+        Instruction{ .opcode = .PUSH, .operand1 = 0, .operand2 = 0, .result_reg = 0 },
+        Instruction{ .opcode = .LOAD, .operand1 = 0, .operand2 = 0, .result_reg = 0 },
+        Instruction{ .opcode = .POP, .operand1 = 0, .operand2 = 0, .result_reg = 0 },
+        Instruction{ .opcode = .REGDBG, .operand1 = 0, .operand2 = 0, .result_reg = 0 },
+
         Instruction{ .opcode = .HALT, .operand1 = 0, .operand2 = 0, .result_reg = 0 }, // stop program
     };
     var arena_alloc = std.heap.ArenaAllocator.init(std.heap.page_allocator);
     defer arena_alloc.deinit();
 
     const vm = try VM.init(arena_alloc.allocator());
-    vm.loadProgram(&printAsciiString);
+    vm.loadProgram(&stackTestProgram);
     vm.execute();
 
     std.debug.print("The result is {d}.\n", .{vm.registers[1]});

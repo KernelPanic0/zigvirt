@@ -87,4 +87,22 @@ pub const Instructions = struct {
     pub fn loadmem(vm: *VM, register: u8, address: u32) !void {
         @memcpy(std.mem.asBytes(&vm.registers[register]), vm.memory[address..][0..4]);
     }
+
+    pub fn push(vm: *VM, src: u32) !void {
+        try vm.stack.append(vm.allocator, vm.registers[src]);
+        vm.sp += 1;
+    }
+
+    pub fn pop(vm: *VM, dest: u32) !void {
+        if (vm.sp > 0) {
+            const popped = vm.stack.pop();
+            vm.sp -= 1;
+
+            if (@TypeOf(popped) == ?u32) {
+                vm.registers[dest] = popped orelse unreachable;
+            } else {
+                vm.registers[dest] = popped;
+            }
+        }
+    }
 };
